@@ -715,13 +715,28 @@ func findMatchingBracket(s string, start int) int {
 	return -1
 }
 
+// positionSizeConfig 定义账户规模分层配置
+type positionSizeConfig struct {
+	MinEquity float64 // 账户最小净值阈值
+	MinSize   float64 // 最小开仓金额（0 表示使用线性插值）
+	MaxSize   float64 // 最大开仓金额（用于线性插值）
+}
+
+var (
+	// 配置常量
+	absoluteMinimum = 12.0 // 交易所绝对最小值 (10 USDT + 20% 安全边际)
+	standardBTCETH  = 60.0 // 标准 BTC/ETH 最小值 (因价格高和精度限制)
+
+	// BTC/ETH 动态调整规则（按账户规模分层）
+	btcEthSizeRules = []positionSizeConfig{
+		{MinEquity: 0, MinSize: absoluteMinimum, MaxSize: absoluteMinimum}, // 小账户(<20U): 12 USDT
+		{MinEquity: 20, MinSize: absoluteMinimum, MaxSize: standardBTCETH}, // 中型账户(20-100U): 线性插值
+		{MinEquity: 100, MinSize: standardBTCETH, MaxSize: standardBTCETH}, // 大账户(≥100U): 60 USDT
+	}
+)
+
 // calculateMinPositionSize 根据账户净值和币种动态计算最小开仓金额
 func calculateMinPositionSize(symbol string, accountEquity float64) float64 {
-	const (
-		absoluteMinimum = 12.0 // 交易所绝对最小值 (10 USDT + 20% 安全边际)
-		standardBTCETH  = 60.0 // 标准 BTC/ETH 最小值 (因价格高和精度限制)
-	)
-
 	isBTCETH := symbol == "BTCUSDT" || symbol == "ETHUSDT"
 
 	// 山寨币始终使用绝对最小值
@@ -729,19 +744,23 @@ func calculateMinPositionSize(symbol string, accountEquity float64) float64 {
 		return absoluteMinimum
 	}
 
-	// BTC/ETH 动态调整策略
-	// 小账户(<20U): 使用绝对最小值，避免完全无法交易
-	if accountEquity < 20.0 {
-		return absoluteMinimum
+	// BTC/ETH 根据配置表动态计算
+	for i, rule := range btcEthSizeRules {
+		// 找到账户所属的规模区间
+		if i == len(btcEthSizeRules)-1 || accountEquity < btcEthSizeRules[i+1].MinEquity {
+			// 如果 MinSize == MaxSize，直接返回固定值
+			if rule.MinSize == rule.MaxSize {
+				return rule.MinSize
+			}
+			// 否则使用线性插值
+			nextRule := btcEthSizeRules[i+1]
+			equityRange := nextRule.MinEquity - rule.MinEquity
+			sizeRange := rule.MaxSize - rule.MinSize
+			return rule.MinSize + sizeRange*(accountEquity-rule.MinEquity)/equityRange
+		}
 	}
 
-	// 中型账户(20-100U): 线性插值，平滑过渡
-	// 例: 20U账户→12U, 60U账户→36U, 100U账户→60U
-	if accountEquity < 100.0 {
-		return absoluteMinimum + (standardBTCETH-absoluteMinimum)*(accountEquity-20.0)/80.0
-	}
-
-	// 大账户(≥100U): 使用标准值
+	// 默认返回标准值（理论上不会执行到这里）
 	return standardBTCETH
 }
 
