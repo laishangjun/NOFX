@@ -39,6 +39,17 @@ type AutoTraderConfig struct {
 	AsterSigner     string // Aster API钱包地址
 	AsterPrivateKey string // Aster API钱包私钥
 
+	// OKX配置
+	OKXAPIKey     string
+	OKXSecretKey  string
+	OKXPassphrase string
+	OKXTestnet    bool
+
+	// Bybit配置
+	BybitAPIKey    string
+	BybitSecretKey string
+	BybitTestnet   bool
+
 	CoinPoolAPIURL string
 
 	// AI配置
@@ -188,6 +199,12 @@ func NewAutoTrader(config AutoTraderConfig, database interface{}, userID string)
 		if err != nil {
 			return nil, fmt.Errorf("初始化Aster交易器失败: %w", err)
 		}
+	case "okx":
+		log.Printf("🏦 [%s] 使用OKX合约交易", config.Name)
+		trader = NewOKXFuturesTrader(config.OKXAPIKey, config.OKXSecretKey, config.OKXPassphrase, config.OKXTestnet)
+	case "bybit":
+		log.Printf("🏦 [%s] 使用Bybit合约交易", config.Name)
+		trader = NewBybitFuturesTrader(config.BybitAPIKey, config.BybitSecretKey, config.BybitTestnet)
 	default:
 		return nil, fmt.Errorf("不支持的交易平台: %s", config.Exchange)
 	}
@@ -1353,6 +1370,11 @@ func (at *AutoTrader) GetAccountInfo() (map[string]interface{}, error) {
 		"margin_used":     totalMarginUsed, // 保证金占用
 		"margin_used_pct": marginUsedPct,   // 保证金使用率
 	}, nil
+}
+
+// GetBalance 获取账户余额（用于API）
+func (at *AutoTrader) GetBalance() (map[string]interface{}, error) {
+	return at.trader.GetBalance()
 }
 
 // GetPositions 获取持仓列表（用于API）
