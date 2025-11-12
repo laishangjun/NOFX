@@ -5,10 +5,12 @@ import { LandingPage } from '../pages/LandingPage'
 import { FAQPage } from '../pages/FAQPage'
 import { LoginPage } from '../components/LoginPage'
 import { RegisterPage } from '../components/RegisterPage'
+import { RegistrationDisabled } from '../components/RegistrationDisabled'
 import { ResetPasswordPage } from '../components/ResetPasswordPage'
 import { CompetitionPage } from '../components/CompetitionPage'
 import { AITradersPage } from '../components/AITradersPage'
 import TraderDashboard from '../pages/TraderDashboard'
+import RegisterGuard from './RegisterGuard'
 
 export const router = createBrowserRouter([
   {
@@ -25,7 +27,11 @@ export const router = createBrowserRouter([
       },
       {
         path: '/register',
-        element: <RegisterPage />,
+        element: (
+          <RegisterGuard>
+            <RegisterPage />
+          </RegisterGuard>
+        ),
       },
       {
         path: '/reset-password',
