@@ -15,8 +15,8 @@ import (
 
 // 预编译正则表达式（性能优化：避免每次调用时重新编译）
 var (
-	// ✅ 安全的正則：精確匹配 ```json 代碼塊
-	// 使用反引號 + 拼接避免轉義問題
+	// ✅ 安全的正则：精确匹配 ```json 代码块
+	// 使用反引号 + 拼接避免转义问题
 	reJSONFence      = regexp.MustCompile(`(?is)` + "```json\\s*(\\[\\s*\\{.*?\\}\\s*\\])\\s*```")
 	reJSONArray      = regexp.MustCompile(`(?is)\[\s*\{.*?\}\s*\]`)
 	reArrayHead      = regexp.MustCompile(`^\[\s*\{`)
@@ -203,8 +203,8 @@ func fetchMarketDataForContext(ctx *Context) error {
 		// ⚠️ 流动性过滤：持仓价值低于阈值的币种不做（多空都不做）
 		// 持仓价值 = 持仓量 × 当前价格
 		// 但现有持仓必须保留（需要决策是否平仓）
-		// 💡 OI 門檻配置：用戶可根據風險偏好調整
-		const minOIThresholdMillions = 15.0 // 可調整：15M(保守) / 10M(平衡) / 8M(寬鬆) / 5M(激進)
+		// 💡 OI 門檻配置：用戶可根据風险偏好调整
+		const minOIThresholdMillions = 15.0 // 可调整：15M(保守) / 10M(平衡) / 8M(宽松) / 5M(激进)
 
 		isExistingPosition := positionSymbols[symbol]
 		if !isExistingPosition && data.OpenInterest != nil && data.CurrentPrice > 0 {
